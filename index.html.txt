@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <!-- SECTION: Meta & Head -->
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Soccer Prediction & Betting Decision Tool</title>
+
+    <!-- Fonts -->
+    <link
+      rel="preconnect"
+      href="https://fonts.googleapis.com"
+    />
+    <link
+      rel="preconnect"
+      href="https://fonts.gstatic.com"
+      crossorigin
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="app gradient-mesh">
+    <div class="floating-shape" aria-hidden="true"></div>
+
+    <header class="app-header">
+      <!-- SECTION: Header -->
+      <div class="header-copy">
+        <p class="eyebrow">Soccer analytics sandbox</p>
+        <h1>Sports Game Result Predictor</h1>
+        <p class="subtitle">
+          Choose an upcoming soccer match to see multi-market predictions and
+          structured betting recommendations based on season stats and
+          match-specific dynamics.
+        </p>
+      </div>
+
+      <div class="header-tagline">
+        <div class="accent-line" aria-hidden="true"></div>
+        <p>
+          This tool is for educational and simulation purposes only.
+          <strong>It is not financial advice.</strong>
+        </p>
+      </div>
+    </header>
+
+    <main class="layout">
+      <!-- SECTION: Left column – game selection & add form -->
+      <section class="panel panel--left shadow-soft gradient-border">
+        <h2>Upcoming soccer games</h2>
+        <p class="panel-description">
+          Select a fixture from your board, or temporarily add a custom matchup
+          to explore different scenarios.
+        </p>
+
+        <div class="game-select-wrapper">
+          <label for="gameSelect" class="field-label">Select game</label>
+          <div class="select-shell">
+            <select id="gameSelect" class="field-control">
+              <!-- Options populated by script.js -->
+            </select>
+            <span class="select-chevron" aria-hidden="true">▾</span>
+          </div>
+          <p class="helper-text" id="gameMeta"></p>
+        </div>
+
+        <!-- SECTION: Add custom game form -->
+        <section class="add-game" aria-labelledby="addGameHeading">
+          <div class="add-game-header">
+            <h3 id="addGameHeading">Add a custom game</h3>
+            <p class="helper-text">
+              Added games live only while this page is open.
+            </p>
+          </div>
+
+          <form id="addGameForm" class="form-grid" novalidate>
+            <!-- Basic info -->
+            <div class="field-group field-group--span-2">
+              <label for="homeTeam" class="field-label">Home team</label>
+              <input
+                id="homeTeam"
+                name="homeTeam"
+                type="text"
+                class="field-control"
+                placeholder="e.g. Barcelona"
+                required
+              />
+            </div>
+
+            <div class="field-group field-group--span-2">
+              <label for="awayTeam" class="field-label">Away team</label>
+              <input
+                id="awayTeam"
+                name="awayTeam"
+                type="text"
+                class="field-control"
+                placeholder="e.g. Real Madrid"
+                required
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="matchDate" class="field-label">Kickoff date</label>
+              <input
+                id="matchDate"
+                name="matchDate"
+                type="date"
+                class="field-control"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="matchContext" class="field-label">Match context</label>
+              <select id="matchContext" name="matchContext" class="field-control">
+                <option value="balanced" selected>Balanced</option>
+                <option value="home_attacking">Home aggressively attacking</option>
+                <option value="away_attacking">Away aggressively attacking</option>
+                <option value="cagey">Cagey, few chances</option>
+                <option value="heated">Heated rivalry (more cards)</option>
+              </select>
+            </div>
+
+            <!-- Simple season averages (per team, per game) -->
+            <div class="field-group">
+              <label for="homeShots" class="field-label">Home shots per game</label>
+              <input
+                id="homeShots"
+                name="homeShots"
+                type="number"
+                min="0"
+                step="0.1"
+                class="field-control"
+                placeholder="e.g. 14.2"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="awayShots" class="field-label">Away shots per game</label>
+              <input
+                id="awayShots"
+                name="awayShots"
+                type="number"
+                min="0"
+                step="0.1"
+                class="field-control"
+                placeholder="e.g. 10.7"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="homeCorners" class="field-label">Home corners per game</label>
+              <input
+                id="homeCorners"
+                name="homeCorners"
+                type="number"
+                min="0"
+                step="0.1"
+                class="field-control"
+                placeholder="e.g. 6.1"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="awayCorners" class="field-label">Away corners per game</label>
+              <input
+                id="awayCorners"
+                name="awayCorners"
+                type="number"
+                min="0"
+                step="0.1"
+                class="field-control"
+                placeholder="e.g. 4.3"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="homeCards" class="field-label">Home yellow cards per game</label>
+              <input
+                id="homeCards"
+                name="homeCards"
+                type="number"
+                min="0"
+                step="0.1"
+                class="field-control"
+                placeholder="e.g. 2.1"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="awayCards" class="field-label">Away yellow cards per game</label>
+              <input
+                id="awayCards"
+                name="awayCards"
+                type="number"
+                min="0"
+                step="0.1"
+                class="field-control"
+                placeholder="e.g. 2.8"
+              />
+            </div>
+
+            <div class="field-group field-group--span-2">
+              <label for="notes" class="field-label">Match-specific assessment</label>
+              <textarea
+                id="notes"
+                name="notes"
+                class="field-control field-control--textarea"
+                rows="3"
+                placeholder="e.g. Home side chasing top 4, away missing key defender, expect aggressive start and plenty of shots."
+              ></textarea>
+            </div>
+
+            <div class="form-actions field-group--span-2">
+              <button type="submit" class="btn btn-primary">
+                Add game to board
+              </button>
+              <button type="reset" class="btn btn-ghost" id="clearFormBtn">
+                Clear form
+              </button>
+            </div>
+          </form>
+        </section>
+      </section>
+
+      <!-- SECTION: Right column – predictions output -->
+      <section class="panel panel--right shadow-soft">
+        <header class="predictions-header">
+          <h2>Predictions & markets</h2>
+          <p class="panel-description">
+            Predictions are generated from season averages and your match
+            context to suggest edges across common betting markets.
+          </p>
+        </header>
+
+        <section class="summary-card" aria-live="polite">
+          <h3 id="matchSummaryTitle">Select a game to see predictions</h3>
+          <p id="matchSummarySubtitle" class="helper-text"></p>
+          <p id="matchNarrative" class="summary-narrative"></p>
+        </section>
+
+        <section class="markets-grid" aria-label="Market recommendations">
+          <!-- Match winner -->
+          <article class="market-card" id="marketWinner">
+            <h3>Match winner</h3>
+            <p class="market-prediction" id="winnerPrediction">—</p>
+            <p class="market-edge" id="winnerEdge">Choose a game to see our lean on the moneyline.</p>
+            <p class="market-note" id="winnerNote"></p>
+          </article>
+
+          <!-- Shots on goal / target -->
+          <article class="market-card" id="marketShots">
+            <h3>Shots & shots on target</h3>
+            <p class="market-prediction" id="shotsPrediction">—</p>
+            <p class="market-edge" id="shotsEdge">
+              We balance both teams' attacking volume and game state to project
+              total shots and shots on target.
+            </p>
+            <p class="market-note" id="shotsNote"></p>
+          </article>
+
+          <!-- Corner kicks -->
+          <article class="market-card" id="marketCorners">
+            <h3>Corner kicks</h3>
+            <p class="market-prediction" id="cornersPrediction">—</p>
+            <p class="market-edge" id="cornersEdge">
+              Corners are driven by sustained pressure and wing play trends.
+            </p>
+            <p class="market-note" id="cornersNote"></p>
+          </article>
+
+          <!-- Cards -->
+          <article class="market-card" id="marketCards">
+            <h3>Cards (yellow & red)</h3>
+            <p class="market-prediction" id="cardsPrediction">—</p>
+            <p class="market-edge" id="cardsEdge">
+              Discipline profiles and rivalry context inform our cards outlook.
+            </p>
+            <p class="market-note" id="cardsNote"></p>
+          </article>
+        </section>
+
+        <!-- SECTION: Quick legend -->
+        <footer class="legend">
+          <h3>How to read these outputs</h3>
+          <ul>
+            <li>
+              <strong>Lean</strong> &ndash; which side or total we prefer, not a
+              guarantee.
+            </li>
+            <li>
+              <strong>Confidence tags</strong> like "light edge" or "strong
+              lean" express relative conviction, not probability.
+            </li>
+            <li>
+              Always combine this view with your own research and risk
+              management.
+            </li>
+          </ul>
+        </footer>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>

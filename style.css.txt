@@ -1,0 +1,404 @@
+// SECTION: Base game data and utility functions
+
+// Each game contains simple season averages and contextual notes to drive
+// lightweight, explainable recommendations. All numbers are per game.
+const baseGames = [
+  {
+    id: 'pl-ars-bha',
+    homeTeam: 'Arsenal',
+    awayTeam: 'Brighton',
+    competition: 'Premier League',
+    kickoff: '2026-08-17',
+    context: 'home_attacking',
+    // season averages
+    homeShots: 17.2,
+    awayShots: 11.1,
+    homeCorners: 6.5,
+    awayCorners: 4.8,
+    homeCards: 1.9,
+    awayCards: 2.3,
+    narrative:
+      'Arsenal typically dominate territory at home, with sustained pressure and above-average shot volume. Brighton build patiently but can be stretched defending wide areas.',
+  },
+  {
+    id: 'ucl-psg-mci',
+    homeTeam: 'Paris SG',
+    awayTeam: 'Manchester City',
+    competition: 'Champions League',
+    kickoff: '2026-09-03',
+    context: 'balanced',
+    homeShots: 15.1,
+    awayShots: 15.8,
+    homeCorners: 5.7,
+    awayCorners: 5.9,
+    homeCards: 2.4,
+    awayCards: 1.8,
+    narrative:
+      'Two high-possession sides that prefer to create clean chances rather than spam low-quality shots. Expect long spells of controlled pressure from both.',
+  },
+  {
+    id: 'derby-mil-int',
+    homeTeam: 'AC Milan',
+    awayTeam: 'Inter',
+    competition: 'Serie A',
+    kickoff: '2026-10-01',
+    context: 'heated',
+    homeShots: 13.3,
+    awayShots: 14.1,
+    homeCorners: 4.9,
+    awayCorners: 5.1,
+    homeCards: 2.8,
+    awayCards: 3.0,
+    narrative:
+      'The Derby della Madonnina is typically intense and physical, with both teams comfortable pressing high. Cards and set pieces often play a big role.',
+  },
+];
+
+let customGameCounter = 0;
+
+// Shallow clone and normalize numeric fields
+function createGameFromForm(formData) {
+  const numberOrUndefined = (value) => {
+    if (value === '' || value === null || value === undefined) return undefined;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : undefined;
+  };
+
+  customGameCounter += 1;
+
+  return {
+    id: `custom-${customGameCounter}`,
+    homeTeam: formData.homeTeam.trim(),
+    awayTeam: formData.awayTeam.trim(),
+    competition: 'Custom fixture',
+    kickoff: formData.matchDate || 'TBD',
+    context: formData.matchContext || 'balanced',
+    homeShots: numberOrUndefined(formData.homeShots),
+    awayShots: numberOrUndefined(formData.awayShots),
+    homeCorners: numberOrUndefined(formData.homeCorners),
+    awayCorners: numberOrUndefined(formData.awayCorners),
+    homeCards: numberOrUndefined(formData.homeCards),
+    awayCards: numberOrUndefined(formData.awayCards),
+    narrative:
+      formData.notes?.trim() ||
+      'User-defined matchup. Narrative not provided, so recommendations rely more heavily on season averages.',
+  };
+}
+
+// SECTION: Prediction engine (simple heuristics, not betting advice!)
+
+function deriveMatchSummary(game) {
+  const title = `${game.homeTeam} vs ${game.awayTeam}`;
+  const competitionSnippet = game.competition ? ` · ${game.competition}` : '';
+  const dateSnippet = game.kickoff && game.kickoff !== 'TBD' ? ` · ${game.kickoff}` : '';
+
+  const contextDescriptions = {
+    balanced: 'Balanced tactical matchup with both sides expected to have meaningful spells of possession.',
+    home_attacking:
+      'Home side projected to take the initiative, pushing numbers forward and creating sustained pressure.',
+    away_attacking:
+      'Away side expected to be aggressive and proactive, potentially leaving space in behind.',
+    cagey: 'Likely slower tempo with both teams prioritising defensive structure over shot volume.',
+    heated:
+      'High-emotion rivalry spot where challenges may be firmer and officiating more involved than usual.',
+  };
+
+  return {
+    title,
+    subtitle: `${game.homeTeam} vs ${game.awayTeam}${competitionSnippet}${dateSnippet}`,
+    narrative: `${contextDescriptions[game.context] || contextDescriptions.balanced} ${
+      game.narrative || ''
+    }`.trim(),
+  };
+}
+
+function predictWinner(game) {
+  // Basic expectation from shots + corners as proxy for attacking momentum
+  const homeAttackIndex = (game.homeShots ?? 12) + (game.homeCorners ?? 5) * 0.9;
+  const awayAttackIndex = (game.awayShots ?? 11) + (game.awayCorners ?? 4.5) * 0.9;
+
+  let lean;
+  let confidence;
+
+  const diff = homeAttackIndex - awayAttackIndex;
+
+  if (Math.abs(diff) < 1.2) {
+    lean = 'Slight lean toward a draw or very tight result.';
+    confidence = 'Very light edge – pricing sensitivity matters more than raw pick.';
+  } else if (diff >= 1.2 && diff < 3) {
+    lean = `${game.homeTeam} to edge it, especially if market prices are reasonable.`;
+    confidence = 'Solid but not overwhelming lean to the home side.';
+  } else if (diff <= -1.2 && diff > -3) {
+    lean = `${game.awayTeam} to edge it, even away from home.`;
+    confidence = 'Solid but not overwhelming lean to the away side.';
+  } else if (diff >= 3) {
+    lean = `${game.homeTeam} strongly favoured on the moneyline.`;
+    confidence = 'Stronger conviction provided the market is not heavily shaded already.';
+  } else {
+    lean = `${game.awayTeam} strongly favoured despite being on the road.`;
+    confidence = 'Stronger conviction provided the market is not heavily shaded already.';
+  }
+
+  return {
+    statement: lean,
+    detail: `Relative attacking index: ${game.homeTeam} ${homeAttackIndex.toFixed(
+      1,
+    )} vs ${game.awayTeam} ${awayAttackIndex.toFixed(1)}.`,
+    confidence,
+  };
+}
+
+function predictShots(game) {
+  const baseHomeShots = game.homeShots ?? 13;
+  const baseAwayShots = game.awayShots ?? 11;
+
+  let home = baseHomeShots;
+  let away = baseAwayShots;
+
+  switch (game.context) {
+    case 'home_attacking':
+      home *= 1.12;
+      away *= 0.96;
+      break;
+    case 'away_attacking':
+      home *= 0.96;
+      away *= 1.12;
+      break;
+    case 'cagey':
+      home *= 0.9;
+      away *= 0.9;
+      break;
+    default:
+      break;
+  }
+
+  const totalShots = home + away;
+  const totalOnTarget = totalShots * 0.36; // simple conversion rate
+
+  let angle;
+  if (totalShots < 20) {
+    angle = 'Leaning toward an unders environment on raw shot volume.';
+  } else if (totalShots > 28) {
+    angle = 'Profiles closer to a high-activity game for shots and SOG.';
+  } else {
+    angle = 'Total shots sit in a fairly typical band – price will dictate edge.';
+  }
+
+  return {
+    statement: `Projected ${Math.round(totalShots)} total shots and around ${Math.round(
+      totalOnTarget,
+    )} on target.`,
+    detail: `${game.homeTeam} around ${home.toFixed(1)} shots, ${game.awayTeam} around ${away.toFixed(
+      1,
+    )}.`,
+    angle,
+  };
+}
+
+function predictCorners(game) {
+  const homeCorners = (game.homeCorners ?? 5.5) * (game.context === 'home_attacking' ? 1.1 : 1);
+  const awayCorners = (game.awayCorners ?? 4.5) * (game.context === 'away_attacking' ? 1.1 : 1);
+
+  const total = homeCorners + awayCorners;
+
+  let angle;
+  if (total >= 11) {
+    angle = 'Leaning toward overs on total corners if lines open in the 9.5–10.5 range.';
+  } else if (total <= 8.5) {
+    angle = 'Spot tilts slightly to the under on corners unless priced too low.';
+  } else {
+    angle = 'Corners projection is close to market norms – look for mispriced alt lines.';
+  }
+
+  return {
+    statement: `Projected around ${total.toFixed(1)} total corners.`,
+    detail: `${game.homeTeam} corners roughly ${homeCorners.toFixed(
+      1,
+    )}, ${game.awayTeam} around ${awayCorners.toFixed(1)}.`,
+    angle,
+  };
+}
+
+function predictCards(game) {
+  const baseHome = game.homeCards ?? 2.1;
+  const baseAway = game.awayCards ?? 2.2;
+
+  let home = baseHome;
+  let away = baseAway;
+
+  if (game.context === 'heated') {
+    home *= 1.25;
+    away *= 1.25;
+  } else if (game.context === 'cagey') {
+    home *= 0.9;
+    away *= 0.9;
+  }
+
+  const totalYellows = home + away;
+  const redProbabilityText =
+    game.context === 'heated'
+      ? 'Elevated red-card risk given rivalry intensity and expected challenge profile.'
+      : 'Standard red-card risk – more sensitive to refereeing assignment than team profiles.';
+
+  let angle;
+  if (totalYellows >= 6) {
+    angle = 'Leaning toward overs on total booking points or yellows.';
+  } else if (totalYellows <= 4) {
+    angle = 'Slight lean to unders on cards unless the ref is particularly strict.';
+  } else {
+    angle = 'Cards projection is near market averages – look for team-specific angles.';
+  }
+
+  return {
+    statement: `Projected ${totalYellows.toFixed(1)} total yellows with ${home.toFixed(
+      1,
+    )} for ${game.homeTeam} and ${away.toFixed(1)} for ${game.awayTeam}.`,
+    detail: redProbabilityText,
+    angle,
+  };
+}
+
+// SECTION: DOM wiring & render functions
+
+const gameSelectEl = document.getElementById('gameSelect');
+const gameMetaEl = document.getElementById('gameMeta');
+const addGameForm = document.getElementById('addGameForm');
+const clearFormBtn = document.getElementById('clearFormBtn');
+
+const matchSummaryTitleEl = document.getElementById('matchSummaryTitle');
+const matchSummarySubtitleEl = document.getElementById('matchSummarySubtitle');
+const matchNarrativeEl = document.getElementById('matchNarrative');
+
+const winnerPredictionEl = document.getElementById('winnerPrediction');
+const winnerEdgeEl = document.getElementById('winnerEdge');
+const winnerNoteEl = document.getElementById('winnerNote');
+
+const shotsPredictionEl = document.getElementById('shotsPrediction');
+const shotsEdgeEl = document.getElementById('shotsEdge');
+const shotsNoteEl = document.getElementById('shotsNote');
+
+const cornersPredictionEl = document.getElementById('cornersPrediction');
+const cornersEdgeEl = document.getElementById('cornersEdge');
+const cornersNoteEl = document.getElementById('cornersNote');
+
+const cardsPredictionEl = document.getElementById('cardsPrediction');
+const cardsEdgeEl = document.getElementById('cardsEdge');
+const cardsNoteEl = document.getElementById('cardsNote');
+
+let allGames = [...baseGames];
+
+function populateGameSelect() {
+  if (!gameSelectEl) return;
+
+  gameSelectEl.innerHTML = '';
+
+  allGames.forEach((game, index) => {
+    const option = document.createElement('option');
+    option.value = game.id;
+    option.textContent = `${game.homeTeam} vs ${game.awayTeam} · ${game.competition}`;
+    if (index === 0) option.selected = true;
+    gameSelectEl.appendChild(option);
+  });
+
+  if (allGames.length > 0) {
+    updateForSelectedGame(allGames[0].id);
+  }
+}
+
+function findGameById(id) {
+  return allGames.find((g) => g.id === id) || null;
+}
+
+function updateForSelectedGame(gameId) {
+  const game = findGameById(gameId);
+  if (!game) return;
+
+  const summary = deriveMatchSummary(game);
+
+  matchSummaryTitleEl.textContent = summary.title;
+  matchSummarySubtitleEl.textContent = summary.subtitle;
+  matchNarrativeEl.textContent = summary.narrative;
+
+  const winner = predictWinner(game);
+  winnerPredictionEl.textContent = winner.statement;
+  winnerEdgeEl.textContent = winner.detail;
+  winnerNoteEl.textContent = winner.confidence;
+
+  const shots = predictShots(game);
+  shotsPredictionEl.textContent = shots.statement;
+  shotsEdgeEl.textContent = shots.detail;
+  shotsNoteEl.textContent = shots.angle;
+
+  const corners = predictCorners(game);
+  cornersPredictionEl.textContent = corners.statement;
+  cornersEdgeEl.textContent = corners.detail;
+  cornersNoteEl.textContent = corners.angle;
+
+  const cards = predictCards(game);
+  cardsPredictionEl.textContent = cards.statement;
+  cardsEdgeEl.textContent = cards.detail;
+  cardsNoteEl.textContent = cards.angle;
+
+  if (gameMetaEl) {
+    const dateText = game.kickoff && game.kickoff !== 'TBD' ? game.kickoff : 'Date TBD';
+    gameMetaEl.textContent = `${game.competition} · ${dateText}`;
+  }
+}
+
+// SECTION: Event Handlers
+
+if (gameSelectEl) {
+  gameSelectEl.addEventListener('change', (event) => {
+    const value = event.target.value;
+    updateForSelectedGame(value);
+  });
+}
+
+if (addGameForm) {
+  addGameForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+
+    const data = new FormData(addGameForm);
+    const homeTeam = data.get('homeTeam')?.toString().trim();
+    const awayTeam = data.get('awayTeam')?.toString().trim();
+
+    if (!homeTeam || !awayTeam) {
+      alert('Please provide at least a home and away team name.');
+      return;
+    }
+
+    const newGame = createGameFromForm({
+      homeTeam,
+      awayTeam,
+      matchDate: data.get('matchDate')?.toString(),
+      matchContext: data.get('matchContext')?.toString(),
+      homeShots: data.get('homeShots')?.toString(),
+      awayShots: data.get('awayShots')?.toString(),
+      homeCorners: data.get('homeCorners')?.toString(),
+      awayCorners: data.get('awayCorners')?.toString(),
+      homeCards: data.get('homeCards')?.toString(),
+      awayCards: data.get('awayCards')?.toString(),
+      notes: data.get('notes')?.toString(),
+    });
+
+    allGames = [...allGames, newGame];
+    populateGameSelect();
+
+    // Select the newly added game
+    if (gameSelectEl) {
+      gameSelectEl.value = newGame.id;
+      updateForSelectedGame(newGame.id);
+    }
+
+    addGameForm.reset();
+  });
+}
+
+if (clearFormBtn && addGameForm) {
+  clearFormBtn.addEventListener('click', () => {
+    addGameForm.reset();
+  });
+}
+
+// Initialize
+populateGameSelect();
